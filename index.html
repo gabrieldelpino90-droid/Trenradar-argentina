@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://unpkg.com https://fonts.googleapis.com https://fonts.gstatic.com https://server.arcgisonline.com https://*.basemaps.cartocdn.com; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com; img-src 'self' data: https://server.arcgisonline.com https://*.basemaps.cartocdn.com; script-src 'self' 'unsafe-inline' https://unpkg.com;">
-  <title>TrenRadar Argentina v3 | Radar Ferroviario Nacional</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://unpkg.com https://fonts.googleapis.com https://fonts.gstatic.com https://server.arcgisonline.com https://*.basemaps.cartocdn.com; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com; img-src 'self' data: https://server.arcgisonline.com https://*.basemaps.cartocdn.com https://upload.wikimedia.org https://commons.wikimedia.org; script-src 'self' 'unsafe-inline' https://unpkg.com;">
+  <title>TrenRadar Argentina v5 | Radar Ferroviario Nacional</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><circle cx='24' cy='24' r='22' fill='%230f172a' stroke='%2338bdf8' stroke-width='3'/><path d='M24 24 L38 13' stroke='%23fbbf24' stroke-width='3' stroke-linecap='round'/><rect x='16' y='14' width='16' height='18' rx='4' fill='%2338bdf8'/><rect x='18' y='17' width='12' height='6' rx='1.5' fill='%23070b14'/><circle cx='20' cy='28' r='1.6' fill='%23070b14'/><circle cx='28' cy='28' r='1.6' fill='%23070b14'/></svg>" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <style>
@@ -28,21 +29,26 @@
     .radar-sweep { animation: spinRadar 1.8s linear infinite; transform-origin: 24px 24px; }
     @keyframes spinRadar { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
     .splash-bar { width: 220px; height: 4px; background: #1e293b; border-radius: 4px; overflow: hidden; }
-    .splash-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #10b981); animation: loadBar 1.6s ease-out forwards; }
+    .splash-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #10b981); animation: loadBar 1.4s ease-out forwards; }
     @keyframes loadBar { to { width: 100%; } }
     .topbar { height: 62px; background: var(--topbar-bg); border-bottom: 1px solid var(--panel-border); display: flex; align-items: center; justify-content: space-between; padding: 0 16px; z-index: 1000; box-shadow: 0 4px 16px var(--shadow); gap: 8px; }
     .brand { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
     .brand-title { font-size: 1.15rem; font-weight: 800; letter-spacing: -0.5px; }
     .brand-title span { color: var(--accent); }
     .brand-sub { font-size: 0.62rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px; font-weight: 600; }
-    .search-container { flex: 1; max-width: 310px; }
+    .search-container { flex: 1; max-width: 290px; }
     .search-input { width: 100%; background: var(--input-bg); border: 1px solid var(--panel-border); color: var(--text-main); padding: 7px 12px; border-radius: 8px; font-size: 0.82rem; outline: none; }
     .search-input:focus { border-color: var(--accent); }
     .topbar-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .btn-top, .btn-led, .btn-donate, .btn-follow, .close-btn, .train-item, .btn-guide-primary {
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+    }
     .btn-top { background: var(--input-bg); color: var(--text-main); border: 1px solid var(--panel-border); padding: 6px 10px; border-radius: 8px; font-size: 0.76rem; font-weight: 600; cursor: pointer; }
-    .btn-top:hover { border-color: var(--accent); }
     .btn-led { background: rgba(245, 158, 11, 0.16); color: var(--gold); border: 1px solid rgba(245, 158, 11, 0.45); padding: 6px 10px; border-radius: 8px; font-size: 0.76rem; font-weight: 700; cursor: pointer; }
     .btn-donate { background: rgba(16, 185, 129, 0.15); color: var(--success); border: 1px solid rgba(16, 185, 129, 0.4); padding: 6px 10px; border-radius: 8px; font-size: 0.76rem; font-weight: 700; cursor: pointer; }
+    .btn-top:hover, .btn-led:hover, .btn-donate:hover, .btn-follow:hover, .close-btn:hover, .btn-guide-primary:hover {
+      transform: translateY(-2px); box-shadow: 0 6px 14px rgba(56, 189, 248, 0.25); border-color: var(--accent);
+    }
     .radar-stats { font-family: 'JetBrains Mono', monospace; font-size: 0.74rem; color: var(--text-muted); display: flex; align-items: center; gap: 5px; padding-left: 4px; }
     .pulse-dot { width: 8px; height: 8px; background-color: var(--success); border-radius: 50%; }
     .main-container { position: relative; flex: 1; width: 100%; height: calc(100vh - 62px); }
@@ -55,29 +61,30 @@
     .filter-select { width: 100%; background: var(--input-bg); color: var(--text-main); border: 1px solid var(--panel-border); padding: 7px 10px; border-radius: 6px; font-size: 0.8rem; outline: none; }
     .train-list { overflow-y: auto; padding: 9px; display: flex; flex-direction: column; gap: 7px; }
     .train-item { background: var(--card-bg); border: 1px solid var(--panel-border); border-radius: 8px; padding: 9px 11px; cursor: pointer; }
-    .train-item:hover { border-color: var(--accent); }
+    .train-item:hover { border-color: var(--accent); transform: translateY(-2px) translateX(2px); }
     .train-item.active { border-color: var(--accent); background: rgba(56, 189, 248, 0.16); }
     .train-item-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px; }
     .train-line { font-weight: 700; font-size: 0.84rem; display: flex; align-items: center; gap: 6px; }
     .line-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
     .train-code-tag { font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; background: var(--input-bg); padding: 2px 6px; border-radius: 4px; color: var(--accent); font-weight: 700; }
     .train-route-text { font-size: 0.76rem; color: var(--text-muted); }
-    .info-card { position: absolute; top: 14px; right: 14px; width: 370px; max-height: calc(100% - 28px); overflow-y: auto; background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: 12px; z-index: 900; box-shadow: 0 12px 30px var(--shadow); }
+    .info-card { position: absolute; top: 14px; right: 14px; width: 380px; max-height: calc(100% - 28px); overflow-y: auto; background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: 12px; z-index: 900; box-shadow: 0 12px 30px var(--shadow); }
     .info-header { padding: 13px 15px; background: var(--card-bg); border-bottom: 1px solid var(--panel-border); display: flex; justify-content: space-between; align-items: flex-start; }
     .info-line-label { font-size: 0.64rem; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-bottom: 2px; }
     .info-line-name { font-size: 1.12rem; font-weight: 800; }
     .info-route-subtitle { font-size: 0.8rem; color: var(--text-muted); margin-top: 2px; }
     .close-btn { background: var(--input-bg); border: none; color: var(--text-main); width: 28px; height: 28px; border-radius: 6px; cursor: pointer; font-size: 1rem; }
     .close-btn:hover { background: #ef4444; color: #fff; }
-    .train-banner { padding: 12px 15px; background: #090d16; border-bottom: 1px solid var(--panel-border); display: flex; flex-direction: column; align-items: center; gap: 6px; }
-    .train-banner-caption { font-size: 0.68rem; color: #94a3b8; font-family: 'JetBrains Mono', monospace; }
+    .photo-box { position: relative; width: 100%; height: 155px; background: #090d16; border-bottom: 1px solid var(--panel-border); overflow: hidden; }
+    .photo-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .photo-caption { position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(transparent, rgba(0,0,0,0.88)); padding: 18px 12px 6px; font-size: 0.68rem; color: #e2e8f0; font-family: 'JetBrains Mono', monospace; }
     .info-body { padding: 13px 15px; display: flex; flex-direction: column; gap: 10px; }
-    .btn-follow { width: 100%; padding: 8px; border-radius: 8px; border: 1px solid var(--accent); background: rgba(56, 189, 248, 0.14); color: var(--accent); font-weight: 700; font-size: 0.8rem; cursor: pointer; }
+    .btn-follow { width: 100%; padding: 8px; border-radius: 8px; border: 1px solid var(--accent); background: rgba(56, 189, 248, 0.14); color: var(--accent); font-weight: 700; font-size: 0.78rem; cursor: pointer; }
     .btn-follow.following { background: var(--accent); color: #090d16; }
     .telemetry-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .telemetry-box { background: var(--card-bg); border: 1px solid var(--panel-border); border-radius: 8px; padding: 8px; text-align: center; }
     .telemetry-label { font-size: 0.6rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 3px; }
-    .telemetry-value { font-family: 'JetBrains Mono', monospace; font-size: 0.92rem; font-weight: 700; }
+    .telemetry-value { font-family: 'JetBrains Mono', monospace; font-size: 0.9rem; font-weight: 700; }
     .telemetry-value.speed { color: var(--accent); }
     .detail-list { display: flex; flex-direction: column; gap: 6px; background: var(--card-bg); padding: 10px; border-radius: 8px; border: 1px solid var(--panel-border); }
     .detail-row { display: flex; justify-content: space-between; font-size: 0.78rem; border-bottom: 1px solid var(--panel-border); padding-bottom: 5px; gap: 8px; }
@@ -86,8 +93,11 @@
     .detail-val { font-weight: 600; text-align: right; }
     .status-badge { color: var(--success); background: rgba(16, 185, 129, 0.15); padding: 2px 8px; border-radius: 10px; font-size: 0.72rem; }
     .route-info-box { font-size: 0.76rem; color: var(--text-muted); background: var(--card-bg); padding: 9px; border-radius: 8px; line-height: 1.4; border-left: 3px solid var(--accent); }
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.8); z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 16px; }
-    .modal-box { background: var(--topbar-bg); border: 1px solid var(--panel-border); border-radius: 14px; max-width: 680px; width: 100%; padding: 20px; box-shadow: 0 25px 50px rgba(0,0,0,0.85); max-height: 88vh; overflow-y: auto; }
+    .station-board-mini { background: #05070c; border: 1px solid #334155; border-radius: 8px; padding: 8px; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; }
+    .station-board-row { display: flex; justify-content: space-between; padding: 5px 4px; border-bottom: 1px dashed #1e293b; color: #fbbf24; }
+    .station-board-row:last-child { border-bottom: none; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.82); z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .modal-box { background: var(--topbar-bg); border: 1px solid var(--panel-border); border-radius: 14px; max-width: 660px; width: 100%; padding: 20px; box-shadow: 0 25px 50px rgba(0,0,0,0.85); max-height: 88vh; overflow-y: auto; }
     .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--panel-border); }
     .modal-header h3 { font-size: 1.05rem; color: var(--accent); }
     .led-board { background: #05070c; border: 2px solid #334155; border-radius: 8px; padding: 10px; font-family: 'JetBrains Mono', monospace; overflow-x: auto; }
@@ -95,12 +105,13 @@
     .led-table th { color: #94a3b8; border-bottom: 1px solid #1e293b; padding: 6px; font-size: 0.68rem; }
     .led-table td { padding: 7px 6px; border-bottom: 1px dashed #1e293b; color: #fbbf24; }
     .led-ok { color: #10b981 !important; font-weight: 700; }
+    .guide-step { background: var(--card-bg); border: 1px solid var(--panel-border); border-radius: 8px; padding: 10px 12px; font-size: 0.82rem; line-height: 1.45; }
+    .btn-guide-primary { background: var(--accent); color: #090d16; border: none; padding: 9px 18px; border-radius: 8px; font-weight: 800; font-size: 0.85rem; cursor: pointer; }
     .custom-train-marker, .station-marker { display: flex; align-items: center; justify-content: center; }
     .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--topbar-bg); color: var(--text-main); border: 1px solid var(--panel-border); }
     .leaflet-control-layers { background: var(--topbar-bg) !important; color: var(--text-main) !important; border: 1px solid var(--panel-border) !important; border-radius: 8px !important; font-size: 0.8rem !important; }
   </style>
-</head>
-<body>
+</head><body>
   <div id="splashScreen" class="splash-screen">
     <svg width="68" height="68" viewBox="0 0 48 48" fill="none">
       <circle cx="24" cy="24" r="22" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5"/>
@@ -112,8 +123,27 @@
       <circle cx="28" cy="28" r="1.6" fill="#070b14"/>
     </svg>
     <div style="font-size:1.35rem; font-weight:800; color:#f8fafc;">TrenRadar <span style="color:#38bdf8;">Argentina</span></div>
-    <div style="font-size:0.75rem; color:#94a3b8; font-family:'JetBrains Mono',monospace;">INICIALIZANDO RED FERROVIARIA NACIONAL...</div>
+    <div style="font-size:0.75rem; color:#94a3b8; font-family:'JetBrains Mono',monospace;">CONECTANDO RED FERROVIARIA NACIONAL...</div>
     <div class="splash-bar"><div class="splash-fill"></div></div>
+  </div>
+
+  <div id="welcomeModal" class="modal-backdrop hidden">
+    <div class="modal-box" style="max-width:520px;">
+      <div class="modal-header">
+        <h3>🚆 ¡Bienvenido a TrenRadar Argentina!</h3>
+        <button id="btnSkipWelcomeTop" class="close-btn" title="Saltar guía">✕</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:16px;">
+        <p style="font-size:0.84rem; color:var(--text-muted);">Guía rápida para explorar la red ferroviaria del país:</p>
+        <div class="guide-step"><strong>1. Hacé clic en cualquier tren:</strong> Mirá su foto, velocidad en vía, estación de origen, destino y tocá su bocina real.</div>
+        <div class="guide-step"><strong>2. Tocá cualquier estación naranja:</strong> Vas a escuchar el ambiente de la estación y ver sus fotos, andenes, salidas y llegadas.</div>
+        <div class="guide-step"><strong>3. Tablero LED y Modo Claro/Oscuro:</strong> Usá los botones de arriba para abrir el cartel electrónico de partidas o cambiar el tema visual.</div>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-size:0.72rem; color:var(--text-muted);">No volverá a mostrarse en tu próxima visita.</span>
+        <button id="btnSkipWelcome" class="btn-guide-primary">Saltar / Empezar ➔</button>
+      </div>
+    </div>
   </div>
 
   <header class="topbar">
@@ -128,17 +158,18 @@
       </svg>
       <div>
         <div class="brand-title">TrenRadar <span>Argentina</span></div>
-        <div class="brand-sub">Red Federal • v3.0</div>
+        <div class="brand-sub">Red Federal • v5.0</div>
       </div>
     </div>
     <div class="search-container">
-      <input type="text" id="searchInput" class="search-input" placeholder="Buscar provincia, estación, línea o tren..." maxlength="50" />
+      <input type="text" id="searchInput" class="search-input" placeholder="Buscar estación, tren, línea o ciudad..." maxlength="50" />
     </div>
     <div class="topbar-actions">
       <button id="btnBoard" class="btn-led">📟 Tablero LED</button>
       <button id="btnSound" class="btn-top">🔊 Sonido: ON</button>
-      <button id="btnTheme" class="btn-top">☀️ Modo Claro</button>
+      <button id="btnTheme" class="btn-top">☀️ Claro</button>
       <button id="btnResetView" class="btn-top">🇦🇷 País</button>
+      <button id="btnShowGuide" class="btn-top" title="Ver guía">❓ Guía</button>
       <button id="btnDonate" class="btn-donate">☕ Apoyar</button>
       <button id="btnLegal" class="btn-top">🛡️</button>
       <div class="radar-stats"><span class="pulse-dot"></span><span id="activeCount">14</span></div>
@@ -154,14 +185,15 @@
         </div>
         <select id="lineFilter" class="filter-select">
           <option value="ALL">Todas las regiones y líneas (14)</option>
+          <option value="Cargas Rosario / NCA">Cargas Rosario / NCA (Barrio Belgrano 03:10)</option>
+          <option value="Ferrosur Roca Cargas">Ferrosur Roca (Trenes de Carga)</option>
+          <option value="Metropolitano AMBA">Metropolitanos AMBA (Eléctricos)</option>
           <option value="Línea Mitre">Línea Mitre (Rosario / Córdoba / Tucumán)</option>
           <option value="Línea Roca">Línea Roca (Mar del Plata / Pinamar / Bahía)</option>
           <option value="Línea San Martín">Línea San Martín (Junín / Mendoza)</option>
-          <option value="Línea Sarmiento">Línea Sarmiento (Once - Bragado / Pehuajó)</option>
-          <option value="Belgrano Norte / Chaco">Norte (Salta Tren Nubes / Chaco Regional)</option>
           <option value="Tren Patagónico">Patagonia (Viedma - Bariloche)</option>
+          <option value="Belgrano Norte / Chaco">Norte (Salta Tren Nubes / Chaco)</option>
           <option value="Tren de las Sierras">Córdoba (Tren de las Sierras)</option>
-          <option value="Tren Internacional">Litoral (Posadas - Encarnación)</option>
         </select>
       </div>
       <div id="trainList" class="train-list"></div>
@@ -170,18 +202,22 @@
     <section id="infoCard" class="info-card hidden">
       <div class="info-header">
         <div>
-          <div class="info-line-label">TELEMETRÍA FERROVIARIA</div>
+          <div class="info-line-label">TELEMETRÍA DE FORMACIÓN</div>
           <div id="cardLine" class="info-line-name">---</div>
           <div id="cardRouteTitle" class="info-route-subtitle">---</div>
         </div>
         <button id="closeCardBtn" class="close-btn">✕</button>
       </div>
-      <div class="train-banner">
-        <div id="trainIllustration"></div>
-        <div id="cardModelBadge" class="train-banner-caption">---</div>
+      <div class="photo-box">
+        <img id="cardPhoto" src="" alt="Foto de formación" />
+        <div id="cardPhotoCaption" class="photo-caption">Wikimedia Commons (Licencia Libre)</div>
       </div>
       <div class="info-body">
-        <button id="btnFollowTrain" class="btn-follow">🎯 Seguir Formación en el Mapa</button>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+          <button id="btnFollowTrain" class="btn-follow">🎯 Seguir Tren</button>
+          <button id="btnHorn" class="btn-follow" style="border-color:#f59e0b; color:#fbbf24; background:rgba(245,158,11,0.14);">📯 Tocar Bocina</button>
+        </div>
+        <div id="cardWeather" style="font-size:0.74rem; background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.35); color:#10b981; padding:6px 10px; border-radius:6px; text-align:center; font-weight:600;">🌤️ Estado de vía: Despejada</div>
         <div class="telemetry-grid">
           <div class="telemetry-box"><div class="telemetry-label">VELOCIDAD</div><div id="cardSpeed" class="telemetry-value speed">0 km/h</div></div>
           <div class="telemetry-box"><div class="telemetry-label">FORMACIÓN</div><div id="cardNumber" class="telemetry-value">---</div></div>
@@ -191,29 +227,48 @@
           <div class="detail-row"><span class="detail-key">ORIGEN</span><span id="cardOrigin" class="detail-val">---</span></div>
           <div class="detail-row"><span class="detail-key">DESTINO</span><span id="cardDestination" class="detail-val">---</span></div>
           <div class="detail-row"><span class="detail-key">PRÓX. PARADA</span><span id="cardNextStop" class="detail-val" style="color:var(--accent);">---</span></div>
-          <div class="detail-row"><span class="detail-key">ESTADO</span><span class="detail-val"><span id="cardStatus" class="status-badge">En vía</span></span></div>
+          <div class="detail-row"><span class="detail-key">ESTADO</span><span id="cardStatus" class="status-badge">En vía</span></div>
           <div class="detail-row"><span class="detail-key">MATERIAL</span><span id="cardModel" class="detail-val">---</span></div>
         </div>
         <div id="cardRouteInfo" class="route-info-box">Información del ramal.</div>
+      </div>
+    </section>
+
+    <section id="stationCard" class="info-card hidden">
+      <div class="info-header">
+        <div>
+          <div class="info-line-label" style="color:#f59e0b;">ESTACIÓN / PUNTO FERROVIARIO</div>
+          <div id="stName" class="info-line-name">---</div>
+          <div id="stProvince" class="info-route-subtitle">---</div>
+        </div>
+        <button id="closeStationBtn" class="close-btn">✕</button>
+      </div>
+      <div class="photo-box">
+        <img id="stPhoto" src="" alt="Foto de estación" />
+        <div id="stPhotoCaption" class="photo-caption">Archivo Ferroviario Nacional</div>
+      </div>
+      <div class="info-body">
+        <div class="telemetry-grid">
+          <div class="telemetry-box"><div class="telemetry-label">ANDENES</div><div id="stPlatforms" class="telemetry-value" style="color:#f59e0b;">---</div></div>
+          <div class="telemetry-box"><div class="telemetry-label">LÍNEA</div><div id="stLine" class="telemetry-value" style="font-size:0.78rem;">---</div></div>
+          <div class="telemetry-box"><div class="telemetry-label">ESTADO</div><div class="telemetry-value" style="color:#10b981; font-size:0.8rem;">Operativa</div></div>
+        </div>
+        <div style="font-size:0.74rem; font-weight:700; color:var(--accent); text-transform:uppercase; letter-spacing:0.5px;">📟 Próximas Salidas y Llegadas</div>
+        <div id="stScheduleList" class="station-board-mini"></div>
+        <div id="stInfoBox" class="route-info-box">Descripción histórica y operativa de la estación.</div>
       </div>
     </section>
   </div>
   <div id="boardModal" class="modal-backdrop hidden">
     <div class="modal-box">
       <div class="modal-header">
-        <h3>📟 Tablero Electrónico de Partidas y Arribos</h3>
+        <h3>📟 Tablero Electrónico Nacional de Partidas</h3>
         <button id="closeBoardBtn" class="close-btn">✕</button>
       </div>
       <div class="led-board">
         <table class="led-table">
           <thead>
-            <tr>
-              <th>SALIDA</th>
-              <th>TREN</th>
-              <th>CORREDOR / DESTINO</th>
-              <th>ANDÉN</th>
-              <th>ESTADO</th>
-            </tr>
+            <tr><th>SALIDA</th><th>TREN</th><th>CORREDOR / DESTINO</th><th>ANDÉN</th><th>ESTADO</th></tr>
           </thead>
           <tbody id="ledTableBody"></tbody>
         </table>
@@ -228,79 +283,176 @@
         <button id="closeModalBtn" class="close-btn">✕</button>
       </div>
       <div style="font-size:0.84rem; color:var(--text-muted); line-height:1.55; display:flex; flex-direction:column; gap:10px;">
-        <p><strong style="color:var(--text-main);">1. Datos 100% Públicos y Seguros:</strong> TrenRadar Argentina utiliza coordenadas geográficas abiertas de estaciones nacionales y cronogramas públicos oficiales. No accede a redes privadas ni sistemas internos.</p>
-        <p><strong style="color:var(--text-main);">2. Simulación Educativa:</strong> Las ubicaciones en el mapa son proyecciones visuales sobre los ramales reales de Argentina.</p>
+        <p><strong style="color:var(--text-main);">1. Datos 100% Públicos y Seguros:</strong> TrenRadar Argentina utiliza coordenadas geográficas abiertas de estaciones nacionales, cronogramas públicos oficiales y fotografías libres de Wikimedia Commons.</p>
+        <p><strong style="color:var(--text-main);">2. Simulación Educativa:</strong> Las posiciones en movimiento son proyecciones visuales sobre los ramales reales de Argentina.</p>
         <p><strong style="color:var(--text-main);">3. Proyecto Independiente:</strong> Desarrollado sin fines de lucro y respetando todas las instituciones públicas.</p>
       </div>
     </div>
   </div>
+
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script>
     window.addEventListener('load', () => {
-      setTimeout(() => { document.getElementById('splashScreen').classList.add('fade-out'); }, 1500);
+      setTimeout(() => {
+        document.getElementById('splashScreen').classList.add('fade-out');
+        if (!localStorage.getItem('trenradar_visto')) {
+          document.getElementById('welcomeModal').classList.remove('hidden');
+        }
+      }, 1400);
     });
+
+    function cerrarBienvenida() {
+      localStorage.setItem('trenradar_visto', 'true');
+      document.getElementById('welcomeModal').classList.add('hidden');
+    }
+    document.getElementById('btnSkipWelcome').addEventListener('click', cerrarBienvenida);
+    document.getElementById('btnSkipWelcomeTop').addEventListener('click', cerrarBienvenida);
+    document.getElementById('btnShowGuide').addEventListener('click', () => document.getElementById('welcomeModal').classList.remove('hidden'));
 
     const mapaOscuro = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles &copy; Esri', maxZoom: 16 });
     const mapaClaro = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles &copy; Esri', maxZoom: 16 });
     const mapaSatelite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles &copy; Esri Satélite', maxZoom: 17 });
-
-    const map = L.map('map', { zoomControl: false, layers: [mapaOscuro] }).setView([-35.0, -64.5], 4);
+    const map = L.map('map', { zoomControl: false, layers: [mapaOscuro] }).setView([-34.5, -63.5], 4);
     L.control.zoom({ position: 'bottomright' }).addTo(map);
     L.control.layers({ "Radar Oscuro": mapaOscuro, "Radar Claro": mapaClaro, "Satelital": mapaSatelite }, null, { position: 'bottomright' }).addTo(map);
+    let sonidoActivo = true, siguiendoTren = false, selectedTrainId = null, modoClaro = false;
+    const markersMap = {}, routesMap = {};
+
+    function tocarCampana() {
+      if (!sonidoActivo) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = 'sine'; osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(440, ctx.currentTime + 0.25);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(); osc.stop(ctx.currentTime + 0.25);
+      } catch (e) {}
+    }
+
+    function tocarBocinaTren() {
+      if (!sonidoActivo) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        [311.13, 392.00].forEach(freq => {
+          const osc = ctx.createOscillator(), gain = ctx.createGain();
+          osc.type = 'sawtooth'; osc.frequency.setValueAtTime(freq, ctx.currentTime);
+          gain.gain.setValueAtTime(0.06, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.75);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(); osc.stop(ctx.currentTime + 0.75);
+        });
+      } catch (e) {}
+    }
+
+    function tocarAmbienteEstacion() {
+      if (!sonidoActivo) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const bufferSize = ctx.sampleRate * 0.9, buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate), data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.sin((i / bufferSize) * Math.PI);
+        const noise = ctx.createBufferSource(); noise.buffer = buffer;
+        const filter = ctx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.value = 650; filter.Q.value = 1.2;
+        const gain = ctx.createGain(); gain.gain.setValueAtTime(0.12, ctx.currentTime);
+        noise.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+        noise.start();
+      } catch (e) {}
+    }
 
     const estaciones = [
-      { nombre: "Retiro Mitre / San Martín (CABA)", coords: [-34.5914, -58.3747] },
-      { nombre: "Plaza Constitución (CABA)", coords: [-34.6278, -58.3806] },
-      { nombre: "Once de Septiembre (CABA)", coords: [-34.6097, -58.4067] },
-      { nombre: "Rosario Norte (Santa Fe)", coords: [-32.9278, -60.6594] },
-      { nombre: "Rosario Sur / Apeadero (Santa Fe)", coords: [-33.0012, -60.6425] },
-      { nombre: "Antequeda / Funes / Roldán (Santa Fe)", coords: [-32.9010, -60.9080] },
-      { nombre: "Cañada de Gómez (Santa Fe)", coords: [-32.8155, -61.3948] },
-      { nombre: "Villa María (Córdoba)", coords: [-32.4075, -63.2402] },
-      { nombre: "Córdoba Mitre (Córdoba)", coords: [-31.4214, -64.1753] },
-      { nombre: "Cosquín / Valle de Punilla (Córdoba)", coords: [-31.2436, -64.4658] },
-      { nombre: "Rafaela / Ceres (Santa Fe)", coords: [-31.2500, -61.4910] },
-      { nombre: "La Banda (Santiago del Estero)", coords: [-27.7340, -64.2430] },
-      { nombre: "Tucumán Mitre (S.M. de Tucumán)", coords: [-26.8211, -65.1997] },
-      { nombre: "Salta / General Güemes (Salta)", coords: [-24.7859, -65.4117] },
-      { nombre: "San Antonio de los Cobres (Salta)", coords: [-24.2244, -66.3189] },
-      { nombre: "Resistencia / Sáenz Peña (Chaco)", coords: [-27.4514, -58.9867] },
-      { nombre: "Palmira / Gutiérrez (Mendoza)", coords: [-33.0519, -68.5678] },
-      { nombre: "Estación Mendoza (Cuyo)", coords: [-32.8908, -68.8458] },
-      { nombre: "Justo Daract (San Luis)", coords: [-33.8614, -65.1828] },
-      { nombre: "Junín (Buenos Aires)", coords: [-34.5853, -60.9458] },
-      { nombre: "Bragado / Pehuajó (Buenos Aires)", coords: [-35.8117, -61.8986] },
-      { nombre: "General Guido / Divisadero Pinamar", coords: [-37.1258, -56.9125] },
-      { nombre: "Mar del Plata (Costa Atlántica)", coords: [-37.9897, -57.5628] },
-      { nombre: "Bahía Blanca Sud (Buenos Aires)", coords: [-38.7258, -62.2661] },
-      { nombre: "Viedma (Río Negro)", coords: [-40.8242, -62.9908] },
-      { nombre: "San Carlos de Bariloche (Río Negro)", coords: [-41.1244, -71.2775] },
-      { nombre: "Posadas (Misiones)", coords: [-27.3621, -55.8969] }
+      { nombre: "Estación Retiro Mitre", provincia: "Ciudad Autónoma de Buenos Aires", coords: [-34.5914, -58.3747], andenes: "8 Andenes", linea: "Línea Mitre", foto: "https://commons.wikimedia.org/wiki/Special:FilePath/Estaci%C3%B3n_Retiro_Mitre_-_hall_central.jpg?width=640", info: "Monumental estación cabecera inaugurada en 1915, punto de partida hacia Rosario, Córdoba y Tucumán.", horarios: ["11:30 • Salida a Córdoba (Tren 279)", "19:30 • Salida a Rosario Norte (Tren 277)", "21:10 • Salida a Tucumán (Tren 265)"] },
+      { nombre: "Estación Plaza Constitución", provincia: "Ciudad Autónoma de Buenos Aires", coords: [-34.6278, -58.3806], andenes: "14 Andenes", linea: "Línea Roca", foto: "https://commons.wikimedia.org/wiki/Special:FilePath/Estaci%C3%B3n_Plaza_Constituci%C3%B3n_-_Fachada.jpg?width=640", info: "Principal terminal ferroviaria del sur, cabecera de los servicios a Mar del Plata, Bahía Blanca y La Plata.", horarios: ["07:30 • Salida a Mar del Plata (Tren 303)", "19:50 • Salida a Bahía Blanca (Expreso Sur)", "Cada 12m • Eléctrico a La Plata"] },
+      { nombre: "Estación Rosario Norte", provincia: "Santa Fe • Rosario", coords: [-32.9278, -60.6594], andenes: "4 Andenes", linea: "Línea Mitre", foto: "https://commons.wikimedia.org/wiki/Special:FilePath/Estaci%C3%B3n_Rosario_Norte_2.jpg?width=640", info: "Histórica estación de Pichincha (Rosario), parada clave de larga distancia y cabecera del tren regional a Cañada de Gómez.", horarios: ["03:15 • Arribo desde Retiro (Tren 277)", "18:40 • Salida a Cañada de Gómez (Reg. 104)", "23:45 • Paso hacia Tucumán (Tren 265)"] },
+      { nombre: "Paso a Nivel Barrio Belgrano", provincia: "Santa Fe • Rosario Zona Oeste", coords: [-32.9465, -60.7135], andenes: "Vía Carga", linea: "NCA / Belgrano", foto: "https://commons.wikimedia.org/wiki/Special:FilePath/Locomotora_ALCO_RSD-16_de_NCA.jpg?width=640", info: "Cruce ferroviario en Av. Provincias Unidas y Mendoza (Zona Oeste, Rosario). Paso habitual de formaciones cargueras nocturnas hacia los puertos.", horarios: ["03:10 • Paso Carguero Nocturno a Puerto Sur", "14:20 • Maniobras Patio Ludueña", "22:40 • Formación Cerealera NCA"] },
+      { nombre: "Estación Córdoba Mitre", provincia: "Córdoba • Capital", coords: [-31.4214, -64.1753], andenes: "5 Andenes", linea: "Mitre / Sierras", foto: "https://commons.wikimedia.org/wiki/Special:FilePath/Estaci%C3%B3n_C%C3%B3rdoba_Mitre.jpg?width=640", info: "Terminal central de la ciudad de Córdoba, donde combinan el tren desde Buenos Aires y el Tren de las Sierras hacia Cosquín.", horarios: ["09:15 • Salida a Cosquín (Cochemotor 801)", "08:30 • Arribo desde Retiro (Tren 279)", "17:00 • Salida a Buenos Aires (Tren 280)"] },
+      { nombre: "Estación Tucumán Mitre", provincia: "San Miguel de Tucumán", coords: [-26.8211, -65.1997], andenes: "4 Andenes", linea: "Línea Mitre", foto: "https://commons.wikimedia.org/wiki/Special:FilePath/Estaci%C3%B3n_Tucum%C3%A1n_Mitre.jpg?width=640", info: "Terminal norte del Ferrocarril General Bartolomé Mitre, recibiendo el servicio de larga distancia desde Buenos Aires.", horarios: ["07:50 • Arribo desde Retiro (Tren 265)", "21:30 • Salida a Retiro CABA (Tren 266)"] },
+      { nombre: "Estación Palmira / Mendoza", provincia: "Mendoza • Región Cuyo", coords: [-33.0519, -68.5678], andenes: "4 Andenes", linea: "Línea San Martín", foto: "https://commons.wikimedia.org/wiki/Special:FilePath/Estaci%C3%B3n_Mendoza_(San_Mart%C3%ADn).jpg?width=640", info: "Portal ferroviario de Mendoza en el corredor bioceánico del Ferrocarril General San Martín.", horarios: ["10:00 • Arribo Corredor Cuyo desde Retiro", "16:30 • Salida hacia San Luis y Buenos Aires"] },
+      { nombre: "Estación Mar del Plata", provincia: "Buenos Aires • Costa Atlántica", coords: [-37.9897, -57.5628], andenes: "5 Andenes", linea: "Línea Roca", foto: "https://commons.wikimedia.org/wiki/Special:FilePath/Estaci%C3%B3n_Mar_del_Plata_Ferroautomotora.jpg?width=640", info: "Moderno complejo ferroviario de la ciudad balnearia, destino principal del corredor atlántico.", horarios: ["13:15 • Arribo Directo Constitución (Tren 303)", "14:10 • Salida a Plaza Constitución (Tren 304)"] },
+      { nombre: "Estación San Carlos de Bariloche", provincia: "Río Negro • Patagonia", coords: [-41.1244, -71.2775], andenes: "3 Andenes", linea: "Tren Patagónico", foto: "https://commons.wikimedia.org/wiki/Special:FilePath/Estaci%C3%B3n_Bariloche_-_Tren_Patag%C3%B3nico.jpg?width=640", info: "Terminal cordillerana del Tren Patagónico al pie de los Andes, tras cruzar toda la provincia de Río Negro desde Viedma.", horarios: ["11:30 • Arribo Expreso 101 desde Viedma", "18:00 • Salida hacia Ing. Jacobacci y Viedma"] },
+      { nombre: "Estación Salta / Tren a las Nubes", provincia: "Salta • Noroeste Argentino", coords: [-24.7859, -65.4117], andenes: "4 Andenes", linea: "Belgrano C-14", foto: "https://commons.wikimedia.org/wiki/Special:FilePath/Estaci%C3%B3n_Salta.jpg?width=640", info: "Punto de enlace del famoso ramal C-14 hacia la Puna salteña y el Viaducto La Polvorilla.", horarios: ["07:05 • Salida Excursión Andina C-14", "15:10 • Servicio Regional Güemes - Salta"] },
+      { nombre: "Estación Posadas", provincia: "Misiones • Litoral", coords: [-27.3621, -55.8969], andenes: "2 Andenes", linea: "Tren Internacional", foto: "https://commons.wikimedia.org/wiki/Special:FilePath/Estaci%C3%B3n_Posadas_Internacional.jpg?width=640", info: "Cabecera argentina del tren binacional que cruza el río Paraná hacia Encarnación (Paraguay).", horarios: ["08:00 • Salida Binacional 05 a Encarnación", "Cada 30m • Frecuencia Internacional"] }
     ];
-
     const stationIcon = L.divIcon({
       className: 'station-marker',
-      html: `<svg width="14" height="14" viewBox="0 0 24 24" fill="#0f172a" stroke="#f59e0b" stroke-width="2.5"><rect x="5" y="5" width="14" height="14" rx="3"></rect><circle cx="12" cy="12" r="3" fill="#f59e0b"></circle></svg>`,
-      iconSize: new L.Point(14, 14),
-      iconAnchor: new L.Point(7, 7)
+      html: `<svg width="16" height="16" viewBox="0 0 24 24" fill="#0f172a" stroke="#f59e0b" stroke-width="2.5"><rect x="5" y="5" width="14" height="14" rx="3"></rect><circle cx="12" cy="12" r="3" fill="#f59e0b"></circle></svg>`,
+      iconSize: new L.Point(16, 16), iconAnchor: new L.Point(8, 8)
     });
-    estaciones.forEach(e => L.marker(e.coords, { icon: stationIcon }).addTo(map).bindPopup(`<strong>Estación Ferroviaria</strong><br>${e.nombre}`));
+
+    function abrirEstacion(est) {
+      tocarAmbienteEstacion();
+      document.getElementById('infoCard').classList.add('hidden');
+      document.getElementById('stName').textContent = est.nombre;
+      document.getElementById('stProvince').textContent = est.provincia;
+      document.getElementById('stPlatforms').textContent = est.andenes;
+      document.getElementById('stLine').textContent = est.linea;
+      document.getElementById('stInfoBox').textContent = est.info;
+      const img = document.getElementById('stPhoto');
+      img.src = est.foto;
+      img.onerror = () => { img.src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="160" viewBox="0 0 400 160"><rect width="400" height="160" fill="%230f172a"/><text x="50%" y="50%" fill="%23f59e0b" font-family="sans-serif" font-size="14" text-anchor="middle">Estación Ferroviaria Argentina</text></svg>'; };
+      const list = document.getElementById('stScheduleList'); list.innerHTML = '';
+      est.horarios.forEach(h => { list.innerHTML += `<div class="station-board-row"><span>${h}</span><span class="led-ok">PROGRAMADO</span></div>`; });
+      document.getElementById('stationCard').classList.remove('hidden');
+      map.flyTo(est.coords, 11, { duration: 0.8 });
+    }
+
+    estaciones.forEach(e => {
+      const m = L.marker(e.coords, { icon: stationIcon }).addTo(map);
+      m.on('click', () => abrirEstacion(e));
+    });
     const trenes = [
-      { id: "TRN-277", linea: "Línea Mitre", color: "#38bdf8", color2: "#f8fafc", numeroTren: "Tren 277", salida: "19:30 hs", anden: "Andén 4", modelo: "CSR SDD7 + Coches CNR", origen: "Retiro (CABA)", destino: "Rosario Norte", proxima: "San Nicolás", velocidad: 88, estado: "A horario", progreso: 0.68, infoRecorrido: "Corredor troncal Retiro - Rosario Norte vía Zárate, San Pedro y San Nicolás.", ruta: [[-34.5914, -58.3747], [-34.0980, -59.0280], [-33.6790, -59.6620], [-33.3358, -60.2252], [-32.9278, -60.6594]] },
-      { id: "TRN-REG", linea: "Línea Mitre", color: "#06b6d4", color2: "#cffafe", numeroTren: "Regional 104", salida: "18:40 hs", anden: "Andén 2", modelo: "GM GR12 + Coches Materfer", origen: "Rosario Norte", destino: "Cañada de Gómez", proxima: "Roldán", velocidad: 65, estado: "En vía", progreso: 0.45, infoRecorrido: "Servicio regional santafesino pasando por Antequeda, Funes, Roldán y Correa.", ruta: [[-32.9278, -60.6594], [-32.9010, -60.9080], [-32.8520, -61.1550], [-32.8155, -61.3948]] },
-      { id: "TRN-279", linea: "Línea Mitre", color: "#0284c7", color2: "#bae6fd", numeroTren: "Tren 279", salida: "11:30 hs", anden: "Andén 5", modelo: "EMD GT22CW + Formación CNR", origen: "Retiro (CABA)", destino: "Córdoba Mitre", proxima: "Villa María", velocidad: 76, estado: "A horario", progreso: 0.78, infoRecorrido: "Travesía por Rosario Norte, Cañada de Gómez, Marcos Juárez y Villa María.", ruta: [[-34.5914, -58.3747], [-32.9278, -60.6594], [-32.8155, -61.3948], [-32.4075, -63.2402], [-31.4214, -64.1753]] },
-      { id: "TRN-265", linea: "Línea Mitre", color: "#3b82f6", color2: "#dbeafe", numeroTren: "Tren 265", salida: "21:10 hs", anden: "Andén 6", modelo: "EMD GT22CW + Coches Dormitorio", origen: "Retiro (CABA)", destino: "Tucumán Mitre", proxima: "La Banda (Sgo.)", velocidad: 80, estado: "Nocturno", progreso: 0.82, infoRecorrido: "Corredor norte vía Rosario Norte, Rafaela, Ceres y La Banda.", ruta: [[-34.5914, -58.3747], [-32.9278, -60.6594], [-31.2500, -61.4910], [-27.7340, -64.2430], [-26.8211, -65.1997]] },
-      { id: "TRN-MZA", linea: "Línea San Martín", color: "#f97316", color2: "#fed7aa", numeroTren: "Corredor Cuyo", salida: "12:20 hs", anden: "Andén 1", modelo: "CSR SDD7 + Formación Cuyo", origen: "Retiro San Martín", destino: "Palmira / Mendoza", proxima: "Justo Daract", velocidad: 84, estado: "En vía", progreso: 0.72, infoRecorrido: "Conexión Buenos Aires - Mendoza atravesando Junín, Rufino, Justo Daract y Palmira.", ruta: [[-34.5914, -58.3747], [-34.5853, -60.9458], [-33.8614, -65.1828], [-33.0519, -68.5678], [-32.8908, -68.8458]] },
-      { id: "TRN-303", linea: "Línea Roca", color: "#10b981", color2: "#a7f3d0", numeroTren: "Tren 303", salida: "07:30 hs", anden: "Andén 14", modelo: "CNR CKD8G + Coches Pullman", origen: "Plaza Constitución", destino: "Mar del Plata", proxima: "Dolores", velocidad: 96, estado: "Directo", progreso: 0.60, infoRecorrido: "Corredor atlántico por vía renovada cruzando Chascomús, Dolores y Maipú.", ruta: [[-34.6278, -58.3806], [-35.5750, -58.0120], [-36.3130, -57.6790], [-37.9897, -57.5628]] },
-      { id: "TRN-PIN", linea: "Línea Roca", color: "#059669", color2: "#6ee7b7", numeroTren: "Tren 315", salida: "10:20 hs", anden: "Andén 12", modelo: "Cochemotor CAF 593", origen: "General Guido", destino: "Divisadero Pinamar", proxima: "General Madariaga", velocidad: 74, estado: "A horario", progreso: 0.55, infoRecorrido: "Combinación atlántica hacia la costa pinamarense vía Santo Domingo y Madariaga.", ruta: [[-36.6450, -57.7950], [-37.0010, -57.1350], [-37.1258, -56.9125]] },
-      { id: "TRN-BHI", linea: "Línea Roca", color: "#34d399", color2: "#d1fae5", numeroTren: "Expreso Sur", salida: "19:50 hs", anden: "Andén 11", modelo: "EMD GT22CW + Coches Materfer", origen: "Plaza Constitución", destino: "Bahía Blanca Sud", proxima: "Olavarría", velocidad: 82, estado: "En vía", progreso: 0.50, infoRecorrido: "Corredor sur bonaerense pasando por Monte, Azul, Olavarría y Tornquist.", ruta: [[-34.6278, -58.3806], [-36.7750, -59.8580], [-36.8920, -60.3220], [-38.7258, -62.2661]] },
-      { id: "TRN-SAR", linea: "Línea Sarmiento", color: "#6366f1", color2: "#e0e7ff", numeroTren: "Tren 151", salida: "18:35 hs", anden: "Andén 8", modelo: "CNR CKD8 + Coches Primera", origen: "Once (CABA)", destino: "Bragado / Pehuajó", proxima: "Chivilcoy", velocidad: 80, estado: "En vía", progreso: 0.64, infoRecorrido: "Corredor oeste por Luján, Mercedes, Suipacha, Chivilcoy, Bragado y Pehuajó.", ruta: [[-34.6097, -58.4067], [-34.6510, -59.4310], [-34.9010, -60.0180], [-35.1180, -60.4880], [-35.8117, -61.8986]] },
-      { id: "TRN-PAT", linea: "Tren Patagónico", color: "#ec4899", color2: "#fbcfe8", numeroTren: "Expreso 101", salida: "17:00 hs", anden: "Andén 1", modelo: "EMD GT22 + Bandeja Automovilera", origen: "Viedma", destino: "Bariloche", proxima: "Ing. Jacobacci", velocidad: 68, estado: "Línea Sur", progreso: 0.55, infoRecorrido: "Travesía de la estepa rionegrina por San Antonio Oeste, Valcheta e Ing. Jacobacci.", ruta: [[-40.8242, -62.9908], [-40.7310, -64.9480], [-41.2450, -68.7020], [-41.1244, -71.2775]] },
-      { id: "TRN-NUB", linea: "Belgrano Norte / Chaco", color: "#eab308", color2: "#fef08a", numeroTren: "Andino 402", salida: "07:05 hs", anden: "Andén 1", modelo: "GM + Coches Panorámicos", origen: "Salta / Güemes", destino: "S.A. de los Cobres", proxima: "La Polvorilla", velocidad: 42, estado: "Alta Montaña", progreso: 0.62, infoRecorrido: "Ramal C-14 de la Puna salteña ascendiendo por Quebrada del Toro hasta los 4.220 metros.", ruta: [[-24.7859, -65.4117], [-24.5350, -65.7850], [-24.2244, -66.3189]] },
-      { id: "TRN-CHA", linea: "Belgrano Norte / Chaco", color: "#ca8a04", color2: "#fef9c3", numeroTren: "Regional Chaco", salida: "13:30 hs", anden: "Andén 2", modelo: "Dupla Materfer CMM 400-2", origen: "Resistencia", destino: "Sáenz Peña", proxima: "Machagai", velocidad: 58, estado: "En vía", progreso: 0.48, infoRecorrido: "Servicio regional chaqueño uniendo Resistencia, Tirol, Makallé y Presidencia Roque Sáenz Peña.", ruta: [[-27.4514, -58.9867], [-27.1520, -59.6150], [-26.7850, -60.4380]] },
-      { id: "TRN-801", linea: "Tren de las Sierras", color: "#a855f7", color2: "#e9d5ff", numeroTren: "Cochemotor 801", salida: "09:15 hs", anden: "Andén 3", modelo: "Dupla Emepa Alerce", origen: "Córdoba Mitre", destino: "Cosquín", proxima: "Bialet Massé", velocidad: 48, estado: "Serranía", progreso: 0.50, infoRecorrido: "Recorrido turístico serrano cruzando La Calera, Dique San Roque y Valle de Punilla.", ruta: [[-31.4214, -64.1753], [-31.3450, -64.3360], [-31.2980, -64.4660], [-31.2436, -64.4658]] },
-      { id: "TRN-INT", linea: "Tren Internacional", color: "#14b8a6", color2: "#ccfbf1", numeroTren: "Binacional 05", salida: "08:00 hs", anden: "Andén 1", modelo: "Cochemotor Wadloper", origen: "Posadas (Misiones)", destino: "Encarnación (Puente)", proxima: "Puente San Roque", velocidad: 50, estado: "Frontera", progreso: 0.40, infoRecorrido: "Servicio internacional cruzando el río Paraná sobre el Puente San Roque González.", ruta: [[-27.3621, -55.8969], [-27.3385, -55.8655]] }
+      { id: "CRG-0310", linea: "Cargas Rosario / NCA", color: "#f43f5e", numeroTren: "Carguero 03:10", salida: "03:10 hs", anden: "Vía Carga", modelo: "ALCO RSD-16 + 45 Tolvas", foto: "https://commons.wikimedia.org/wiki/Special:FilePath/Locomotora_ALCO_RSD-16_de_NCA.jpg?width=640", origen: "Patio Ludueña (Rosario)", destino: "Puerto Rosario Sur", proxima: "Barrio Belgrano (Prov. Unidas)", velocidad: 28, estado: "Paso Nocturno", clima: "🌙 Madrugada despejada • 18°C", progreso: 0.45, infoRecorrido: "Carguero nocturno de las 03:10 cruzando Zona Oeste (Barrio Belgrano, Av. Provincias Unidas y Mendoza).", ruta: [[-32.9295, -60.6920], [-32.9465, -60.7135], [-32.9685, -60.6215]] },
+      { id: "CRG-NCA", linea: "Cargas Rosario / NCA", color: "#e11d48", numeroTren: "Cerealero 8102", salida: "01:45 hs", anden: "Vía Carga", modelo: "EMD GT22CW + 52 Tolvas", foto: "https://commons.wikimedia.org/wiki/Special:FilePath/GT22CW_9088_en_Rosario_Norte.jpg?width=640", origen: "Villa María (Cba)", destino: "Puerto San Lorenzo", proxima: "Roldán", velocidad: 45, estado: "Carga Pesada", clima: "🌤️ Vía despejada • 20°C", progreso: 0.62, infoRecorrido: "Corredor agroexportador transportando granos desde Córdoba hacia los puertos del Gran Rosario.", ruta: [[-32.4075, -63.2402], [-32.8155, -61.3948], [-32.9010, -60.9080], [-32.7480, -60.7350]] },
+      { id: "CRG-FSR", linea: "Ferrosur Roca Cargas", color: "#fb7185", numeroTren: "Minero 640", salida: "04:20 hs", anden: "Vía Carga", modelo: "GE U20C + 40 Vagones Piedra", foto: "https://commons.wikimedia.org/wiki/Special:FilePath/Locomotora_GE_U20C_de_Ferrosur_Roca.jpg?width=640", origen: "Olavarría (Canteras)", destino: "Cañuelas", proxima: "Azul", velocidad: 40, estado: "Carga Pesada", clima: "🌤️ Vía despejada • 19°C", progreso: 0.50, infoRecorrido: "Tren carguero transportando piedra partida y cemento desde las sierras de Olavarría.", ruta: [[-36.8920, -60.3220], [-36.7750, -59.8580], [-35.0520, -58.7610]] },
+      { id: "URB-ROC", linea: "Metropolitano AMBA", color: "#2dd4bf", numeroTren: "Eléctrico 114", salida: "Cada 12m", anden: "Andén 4", modelo: "Eléctrico CSR (7 Coches)", foto: "https://commons.wikimedia.org/wiki/Special:FilePath/Formaci%C3%B3n_CSR_de_la_L%C3%ADnea_Roca.jpg?width=640", origen: "Plaza Constitución", destino: "La Plata", proxima: "Quilmes", velocidad: 75, estado: "Frecuencia Normal", clima: "🌤️ Vía despejada • 23°C", progreso: 0.55, infoRecorrido: "Servicio metropolitano eléctrico vía Avellaneda, Bernal, Quilmes y City Bell.", ruta: [[-34.6278, -58.3806], [-34.7240, -58.2520], [-34.7610, -58.2080], [-34.9045, -57.9495]] },
+      { id: "TRN-277", linea: "Línea Mitre", color: "#38bdf8", numeroTren: "Tren 277", salida: "19:30 hs", anden: "Andén 4", modelo: "CSR SDD7 + Coches CNR", foto: "https://commons.wikimedia.org/wiki/Special:FilePath/CSR_SDD7_B609_at_Retiro_Mitre.jpg?width=640", origen: "Retiro (CABA)", destino: "Rosario Norte", proxima: "San Nicolás", velocidad: 88, estado: "A horario", clima: "🌤️ Vía despejada • 22°C", progreso: 0.68, infoRecorrido: "Corredor troncal Retiro - Rosario Norte vía Zárate, San Pedro y San Nicolás.", ruta: [[-34.5914, -58.3747], [-34.0980, -59.0280], [-33.6790, -59.6620], [-33.3358, -60.2252], [-32.9278, -60.6594]] }
     ];
+    trenes.push(
+      { id: "TRN-REG", linea: "Línea Mitre", color: "#06b6d4", numeroTren: "Regional 104", salida: "18:40 hs", anden: "Andén 2", modelo: "GM GR12 + Coches Materfer", foto: "https://commons.wikimedia.org/wiki/Special:FilePath/Formaci%C3%B3n_del_Tren_a_Ca%C3%B1ada_de_G%C3%B3mez_en_Antequeda.jpg?width=640", origen: "Rosario Norte", destino: "Cañada de Gómez", proxima: "Roldán", velocidad: 65, estado: "En vía", clima: "🌤️ Vía despejada • 22°C", progreso: 0.45, infoRecorrido: "Servicio regional santafesino pasando por Antequeda, Funes, Roldán y Correa.", ruta: [[-32.9278, -60.6594], [-32.9010, -60.9080], [-32.8520, -61.1550], [-32.8155, -61.3948]] },
+      { id: "TRN-279", linea: "Línea Mitre", color: "#0284c7", numeroTren: "Tren 279", salida: "11:30 hs", anden: "Andén 5", modelo: "EMD GT22CW + Formación CNR", foto: "https://commons.wikimedia.org/wiki/Special:FilePath/GT22CW_9088_en_Rosario_Norte.jpg?width=640", origen: "Retiro (CABA)", destino: "Córdoba Mitre", proxima: "Villa María", velocidad: 76, estado: "A horario", clima: "☀️ Soleado • 25°C", progreso: 0.78, infoRecorrido: "Travesía por Rosario Norte, Cañada de Gómez, Marcos Juárez y Villa María.", ruta: [[-34.5914, -58.3747], [-32.9278, -60.6594], [-32.8155, -61.3948], [-32.4075, -63.2402], [-31.4214, -64.1753]] },
+      { id: "TRN-265", linea: "Línea Mitre", color: "#3b82f6", numeroTren: "Tren 265", salida: "21:10 hs", anden: "Andén 6", modelo: "EMD GT22CW + Dormitorio", foto: "https://commons.wikimedia.org/wiki/Special:FilePath/GT22CW_9088_en_Rosario_Norte.jpg?width=640", origen: "Retiro (CABA)", destino: "Tucumán Mitre", proxima: "La Banda", velocidad: 80, estado: "Nocturno", clima: "🌡️ Cálido • 27°C", progreso: 0.82, infoRecorrido: "Corredor norte vía Rosario Norte, Rafaela, Ceres y La Banda.", ruta: [[-34.5914, -58.3747], [-32.9278, -60.6594], [-31.2500, -61.4910], [-27.7340, -64.2430], [-26.8211, -65.1997]] },
+      { id: "TRN-MZA", linea: "Línea San Martín", color: "#f97316", numeroTren: "Corredor Cuyo", salida: "12:20 hs", anden: "Andén 1", modelo: "CSR SDD7 + Formación Cuyo", foto: "https://commons.wikimedia.org/wiki/Special:FilePath/CSR_SDD7_B604_en_Retiro_San_Mart%C3%ADn.jpg?width=640", origen: "Retiro San Martín", destino: "Palmira / Mendoza", proxima: "Justo Daract", velocidad: 84, estado: "En vía", clima: "☀️ Seco Cuyo • 26°C", progreso: 0.72, infoRecorrido: "Conexión Buenos Aires - Mendoza atravesando Junín, Justo Daract y Palmira.", ruta: [[-34.5914, -58.3747], [-34.5853, -60.9458], [-33.8614, -65.1828], [-33.0519, -68.5678], [-32.8908, -68.8458]] },
+      { id: "TRN-303", linea: "Línea Roca", color: "#10b981", numeroTren: "Tren 303", salida: "07:30 hs", anden: "Andén 14", modelo: "CNR CKD8G + Coches Pullman", foto: "https://commons.wikimedia.org/wiki/Special:FilePath/CNR_CKD8G_0007_con_tren_a_Mar_del_Plata.jpg?width=640", origen: "Plaza Constitución", destino: "Mar del Plata", proxima: "Dolores", velocidad: 96, estado: "Directo", clima: "🌊 Brisa Atlántica • 21°C", progreso: 0.60, infoRecorrido: "Corredor atlántico por vía renovada cruzando Chascomús, Dolores y Maipú.", ruta: [[-34.6278, -58.3806], [-35.5750, -58.0120], [-36.3130, -57.6790], [-37.9897, -57.5628]] },
+      { id: "TRN-PAT", linea: "Tren Patagónico", color: "#ec4899", numeroTren: "Expreso 101", salida: "17:00 hs", anden: "Andén 1", modelo: "EMD GT22 + Automovilera", foto: "https://commons.wikimedia.org/wiki/Special:FilePath/Tren_Patag%C3%B3nico_en_Bariloche.jpg?width=640", origen: "Viedma", destino: "Bariloche", proxima: "Ing. Jacobacci", velocidad: 68, estado: "Línea Sur", clima: "💨 Viento Patagónico • 12°C", progreso: 0.55, infoRecorrido: "Travesía de la estepa rionegrina por San Antonio Oeste, Valcheta e Ing. Jacobacci.", ruta: [[-40.8242, -62.9908], [-40.7310, -64.9480], [-41.2450, -68.7020], [-41.1244, -71.2775]] },
+      { id: "TRN-NUB", linea: "Belgrano Norte / Chaco", color: "#eab308", numeroTren: "Andino 402", salida: "07:05 hs", anden: "Andén 1", modelo: "GM + Coches Panorámicos", foto: "https://commons.wikimedia.org/wiki/Special:FilePath/Tren_a_las_Nubes_-_Viaducto_La_Polvorilla.jpg?width=640", origen: "Salta / Güemes", destino: "S.A. de los Cobres", proxima: "La Polvorilla", velocidad: 42, estado: "Alta Montaña", clima: "🏔️ Puna 4.220m • 9°C", progreso: 0.62, infoRecorrido: "Ramal C-14 de la Puna salteña ascendiendo por Quebrada del Toro hasta La Polvorilla.", ruta: [[-24.7859, -65.4117], [-24.5350, -65.7850], [-24.2244, -66.3189]] },
+      { id: "TRN-801", linea: "Tren de las Sierras", color: "#a855f7", numeroTren: "Cochemotor 801", salida: "09:15 hs", anden: "Andén 3", modelo: "Dupla Emepa Alerce", foto: "https://commons.wikimedia.org/wiki/Special:FilePath/Tren_de_las_Sierras_-_Cochemotor_Alerce.jpg?width=640", origen: "Córdoba Mitre", destino: "Cosquín", proxima: "Bialet Massé", velocidad: 48, estado: "Serranía", clima: "⛰️ Clima Serrano • 23°C", progreso: 0.50, infoRecorrido: "Recorrido turístico serrano cruzando La Calera, Dique San Roque y Valle de Punilla.", ruta: [[-31.4214, -64.1753], [-31.3450, -64.3360], [-31.2980, -64.4660], [-31.2436, -64.4658]] }
+    );
+    function obtenerPosicionEnVia(ruta, progreso) {
+      const total = ruta.length - 1, pos = progreso * total, idx = Math.min(Math.floor(pos), total - 1), frac = pos - idx;
+      return [ruta[idx][0] + (ruta[idx + 1][0] - ruta[idx][0]) * frac, ruta[idx][1] + (ruta[idx + 1][1] - ruta[idx][1]) * frac];
+    }
+
+    function crearIconoTren(color) {
+      return L.divIcon({
+        className: 'custom-train-marker',
+        html: `<svg width="28" height="28" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" fill="#0f172a" stroke="${color}" stroke-width="3"/><rect x="12" y="9" width="12" height="15" rx="3" fill="${color}"/><rect x="14" y="11" width="8" height="5" rx="1" fill="#090d16"/><circle cx="15" cy="21" r="1.3" fill="#090d16"/><circle cx="21" cy="21" r="1.3" fill="#090d16"/></svg>`,
+        iconSize: new L.Point(28, 28), iconAnchor: new L.Point(14, 14)
+      });
+    }
+
+    trenes.forEach(tren => {
+      routesMap[tren.id] = L.polyline(tren.ruta, { color: tren.color, weight: 3, opacity: 0.5, dashArray: '8, 6' }).addTo(map);
+      const marker = L.marker(obtenerPosicionEnVia(tren.ruta, tren.progreso), { icon: crearIconoTren(tren.color) }).addTo(map);
+      marker.on('click', () => seleccionarTren(tren.id));
+      markersMap[tren.id] = marker;
+    });
+
+    setInterval(() => {
+      document.getElementById('relojArg').textContent = new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) + ' ARG';
+      trenes.forEach(tren => {
+        tren.progreso += 0.002;
+        if (tren.progreso >= 0.98) tren.progreso = 0.05;
+        const pos = obtenerPosicionEnVia(tren.ruta, tren.progreso);
+        markersMap[tren.id].setLatLng(pos);
+        if (selectedTrainId === tren.id) {
+          document.getElementById('cardSpeed').textContent = `${tren.velocidad + (Math.floor(Math.random() * 3) - 1)} km/h`;
+          if (siguiendoTren) map.panTo(pos, { animate: true, duration: 0.5 });
+        }
+      });
+    }, 2200);
+    function escaparHTML(t) { const d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
+
     function renderizarLista() {
       const filtro = document.getElementById('lineFilter').value, q = document.getElementById('searchInput').value.toLowerCase().trim();
       const listEl = document.getElementById('trainList'); listEl.innerHTML = '';
@@ -322,23 +474,26 @@
     function seleccionarTren(id) {
       const t = trenes.find(x => x.id === id); if (!t) return;
       selectedTrainId = id; siguiendoTren = false; tocarCampana();
+      document.getElementById('stationCard').classList.add('hidden');
       const btnFollow = document.getElementById('btnFollowTrain');
-      btnFollow.classList.remove('following'); btnFollow.textContent = '🎯 Seguir Formación en el Mapa';
+      btnFollow.classList.remove('following'); btnFollow.textContent = '🎯 Seguir Tren';
       Object.keys(routesMap).forEach(k => {
         if (k === id) { routesMap[k].setStyle({ weight: 5, opacity: 0.95, dashArray: null }); routesMap[k].bringToFront(); }
         else { routesMap[k].setStyle({ weight: 3, opacity: 0.35, dashArray: '8, 6' }); }
       });
       document.getElementById('cardLine').textContent = t.linea; document.getElementById('cardLine').style.color = t.color;
       document.getElementById('cardRouteTitle').textContent = `${t.origen} – ${t.destino}`;
-      document.getElementById('trainIllustration').innerHTML = dibujarFormacionHD(t);
-      document.getElementById('cardModelBadge').textContent = t.modelo;
+      const img = document.getElementById('cardPhoto'); img.src = t.foto;
+      img.onerror = () => { img.src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="160" viewBox="0 0 400 160"><rect width="400" height="160" fill="%230f172a"/><text x="50%" y="50%" fill="%2338bdf8" font-family="sans-serif" font-size="14" text-anchor="middle">Formación Ferroviaria Argentina</text></svg>'; };
       document.getElementById('cardSpeed').textContent = `${t.velocidad} km/h`;
       document.getElementById('cardNumber').textContent = t.numeroTren;
       document.getElementById('cardDeparture').textContent = t.salida;
       document.getElementById('cardOrigin').textContent = t.origen;
       document.getElementById('cardDestination').textContent = t.destino;
       document.getElementById('cardNextStop').textContent = t.proxima;
-      document.getElementById('cardStatus').textContent = t.estado;
+      const horaActual = new Date().getHours();
+      document.getElementById('cardStatus').textContent = (t.id === 'CRG-0310') ? (horaActual === 3 ? '🚨 Cruzando Barrio Belgrano' : '⏳ En Patio Ludueña (Sale 03:10)') : t.estado;
+      document.getElementById('cardWeather').textContent = t.clima || '🌤️ Vía despejada';
       document.getElementById('cardModel').textContent = t.modelo;
       document.getElementById('cardRouteInfo').textContent = t.infoRecorrido;
       document.getElementById('infoCard').classList.remove('hidden');
@@ -346,7 +501,9 @@
       renderizarLista();
     }
     function cerrarFicha() {
-      selectedTrainId = null; siguiendoTren = false; document.getElementById('infoCard').classList.add('hidden');
+      selectedTrainId = null; siguiendoTren = false;
+      document.getElementById('infoCard').classList.add('hidden');
+      document.getElementById('stationCard').classList.add('hidden');
       Object.keys(routesMap).forEach(k => routesMap[k].setStyle({ weight: 3, opacity: 0.5, dashArray: '8, 6' }));
       renderizarLista();
     }
@@ -354,8 +511,9 @@
     document.getElementById('btnFollowTrain').addEventListener('click', (e) => {
       siguiendoTren = !siguiendoTren;
       e.target.classList.toggle('following', siguiendoTren);
-      e.target.textContent = siguiendoTren ? '📡 Siguiendo Formación (Activo)' : '🎯 Seguir Formación en el Mapa';
+      e.target.textContent = siguiendoTren ? '📡 Siguiendo (Activo)' : '🎯 Seguir Tren';
     });
+    document.getElementById('btnHorn').addEventListener('click', () => tocarBocinaTren());
     document.getElementById('btnSound').addEventListener('click', (e) => {
       sonidoActivo = !sonidoActivo; e.target.textContent = sonidoActivo ? '🔊 Sonido: ON' : '🔇 Sonido: OFF';
       if (sonidoActivo) tocarCampana();
@@ -367,16 +525,15 @@
     });
     document.getElementById('btnBoard').addEventListener('click', () => {
       const tbody = document.getElementById('ledTableBody'); tbody.innerHTML = '';
-      trenes.forEach(t => {
-        tbody.innerHTML += `<tr><td>${escaparHTML(t.salida)}</td><td>${escaparHTML(t.numeroTren)}</td><td>${escaparHTML(t.origen)} ➔ ${escaparHTML(t.destino)}</td><td>${escaparHTML(t.anden)}</td><td class="led-ok">${escaparHTML(t.estado)}</td></tr>`;
-      });
+      trenes.forEach(t => { tbody.innerHTML += `<tr><td>${escaparHTML(t.salida)}</td><td>${escaparHTML(t.numeroTren)}</td><td>${escaparHTML(t.origen)} ➔ ${escaparHTML(t.destino)}</td><td>${escaparHTML(t.anden)}</td><td class="led-ok">${escaparHTML(t.estado)}</td></tr>`; });
       document.getElementById('boardModal').classList.remove('hidden');
     });
     document.getElementById('closeBoardBtn').addEventListener('click', () => document.getElementById('boardModal').classList.add('hidden'));
     document.getElementById('closeCardBtn').addEventListener('click', cerrarFicha);
+    document.getElementById('closeStationBtn').addEventListener('click', cerrarFicha);
     document.getElementById('lineFilter').addEventListener('change', renderizarLista);
     document.getElementById('searchInput').addEventListener('input', renderizarLista);
-    document.getElementById('btnResetView').addEventListener('click', () => { cerrarFicha(); map.flyTo([-35.0, -64.5], 4, { duration: 0.8 }); });
+    document.getElementById('btnResetView').addEventListener('click', () => { cerrarFicha(); map.flyTo([-34.5, -63.5], 4, { duration: 0.8 }); });
     document.getElementById('btnLegal').addEventListener('click', () => document.getElementById('legalModal').classList.remove('hidden'));
     document.getElementById('closeModalBtn').addEventListener('click', () => document.getElementById('legalModal').classList.add('hidden'));
     document.getElementById('btnDonate').addEventListener('click', () => alert('¡Gracias por apoyar TrenRadar Argentina! Proyecto educativo independiente.'));
